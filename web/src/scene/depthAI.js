@@ -56,8 +56,10 @@ export async function photoToDepth(file, W, H, onStatus = () => {}) {
   try {
     onStatus('AI depth model load ho raha hai (pehli baar ~25 MB download)…');
     if (!pipePromise) {
+      // WebGPU first (fast); many laptops expose navigator.gpu but no usable adapter → retry on WASM
       pipePromise = import(/* @vite-ignore */ LIB_URL).then((T) =>
-        T.pipeline('depth-estimation', MODEL_ID, { device: navigator.gpu ? 'webgpu' : 'wasm' }));
+        (navigator.gpu ? T.pipeline('depth-estimation', MODEL_ID, { device: 'webgpu' }) : Promise.reject(new Error('no webgpu')))
+          .catch(() => T.pipeline('depth-estimation', MODEL_ID, { device: 'wasm' })));
     }
     const pipe = await pipePromise;
     onStatus('Photo se depth nikal rahe hain…');

@@ -31,7 +31,8 @@ const DIFF = {
   normal: { enemyHp: 1.0,  dmgTaken: 1.0, enemySpeed: 1.0, windup: 1.0,  tokens: 3, orbMul: 1 },
   hard:   { enemyHp: 1.45, dmgTaken: 1.5, enemySpeed: 1.15, windup: 0.8, tokens: 4, orbMul: 1.6 },
 };
-const CAM_POS = new THREE.Vector3(0, 7, 19), CAM_LOOK = new THREE.Vector3(0, 1.2, -3);
+// narrower lens = fighters look bigger against the painted world (Raji-like framing)
+const CAM_FOV = 36, CAM_POS = new THREE.Vector3(0, 7, 19), CAM_LOOK = new THREE.Vector3(0, 1.2, -3);
 
 export class Game {
   constructor(container) {
@@ -42,7 +43,7 @@ export class Game {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
+    this.camera = new THREE.PerspectiveCamera(CAM_FOV, innerWidth / innerHeight, 0.1, 400);
     this.camera.position.copy(CAM_POS); this.camera.lookAt(CAM_LOOK);
     // lights only affect the characters (the point cloud already has baked colour)
     this.hemi = new THREE.HemisphereLight(0x8a7aff, 0x2a1a10, 1.1); this.scene.add(this.hemi);
@@ -137,7 +138,7 @@ export class Game {
     const cam = this.camera.clone(); cam.position.copy(CAM_POS); cam.lookAt(CAM_LOOK); cam.updateMatrixWorld();
     const e = cam.matrixWorld.elements;
     const aspect = Math.max(innerWidth / innerHeight, 16 / 9) * 1.12;
-    return { pos: [CAM_POS.x, CAM_POS.y, CAM_POS.z], right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], fwd: [-e[8], -e[9], -e[10]], tanHalf: Math.tan(THREE.MathUtils.degToRad(25)) * 1.1, aspect };
+    return { pos: [CAM_POS.x, CAM_POS.y, CAM_POS.z], right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], fwd: [-e[8], -e[9], -e[10]], tanHalf: Math.tan(THREE.MathUtils.degToRad(CAM_FOV / 2)) * 1.1, aspect };
   }
 
   async loadScene(preset, photo = null) {
@@ -277,7 +278,7 @@ export class Game {
       case 'defend': this.placeAarti(s.aartiHp); this.audio.intensity = 0.85; break;
       case 'boss': {
         this.audio.intensity = 1;
-        const b = new Boss(s.boss, new THREE.Vector3(0, 0, -3.5), this);
+        const b = new Boss(s.boss, new THREE.Vector3(0, 0, -2.5), this);
         this.enemies.push(b); this.scene.add(b.ch.root); this.boss = b;
         this.ui.banner(BOSSES[s.boss].name.split(' — ')[0], BOSSES[s.boss].name.split(' — ')[1]);
         this.shake(0.8); this.disturb.add(b.pos.clone().setY(2), 2.5, 9, 2.5); this.audio.sfx('roar');
@@ -365,7 +366,7 @@ export class Game {
     this.clearDeepakMeshes(true);
     const spots = [];
     for (let i = 0; i < n; i++) {
-      const x = -8 + (16 * (i + 0.5)) / n + (Math.random() - 0.5) * 2, z = -3.5 + Math.random() * 7;
+      const x = -6 + (12 * (i + 0.5)) / n + (Math.random() - 0.5) * 1.5, z = -2.5 + Math.random() * 5.5;
       spots.push(new THREE.Vector3(x, 0, z));
     }
     for (const p of spots) {
@@ -415,9 +416,9 @@ export class Game {
     const brass = new THREE.MeshStandardMaterial({ color: 0xd0a040, metalness: 0.8, roughness: 0.35 });
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.4, 1.1, 10), brass); stand.position.y = 0.55; g.add(stand);
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.6, 0.08, 20), brass); plate.position.y = 1.15; g.add(plate);
-    g.position.set(0, 0, -3); this.scene.add(g);
+    g.position.set(0, 0, -2.5); this.scene.add(g);
     this.aarti = { mesh: g, pos: g.position, hp, max: hp };
-    this.persist.push({ x: 0, y: 1, z: -3, s: 0.35, r: 3 });
+    this.persist.push({ x: 0, y: 1, z: -2.5, s: 0.35, r: 3 });
   }
   damageAarti(d) { if (!this.aarti) return; this.aarti.hp = Math.max(0, this.aarti.hp - d * this.diff.dmgTaken); this.fx.sparks(this.aarti.pos.clone().setY(1.2), 0xff6020, 12); }
 
@@ -429,7 +430,7 @@ export class Game {
     let p;
     for (let tries = 0; tries < 8; tries++) {
       const side = Math.random();
-      p = side < 0.5 ? new THREE.Vector3((Math.random() - 0.5) * 20, 0, ARENA.minZ + Math.random()) : new THREE.Vector3(side < 0.75 ? ARENA.minX : ARENA.maxX, 0, (Math.random() - 0.5) * 8);
+      p = side < 0.5 ? new THREE.Vector3((Math.random() - 0.5) * 14, 0, ARENA.minZ + Math.random()) : new THREE.Vector3(side < 0.75 ? ARENA.minX : ARENA.maxX, 0, (Math.random() - 0.5) * 8);
       if (p.distanceTo(this.player.pos) > 5) break;
     }
     const e = new Enemy(type, p, this);

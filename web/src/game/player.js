@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { makeCharacter, animate } from './characters.js';
 
-export const ARENA = { minX: -11, maxX: 11, minZ: -5, maxZ: 5 }; // fighting area in metres
+export const ARENA = { minX: -7.5, maxX: 7.5, minZ: -3.5, maxZ: 4 }; // fighting area in metres
 
 const ATTACKS = {
   attack:  { dur: 0.36, hitFrom: 0.35, hitTo: 0.6, dmg: 11, range: 1.9, arc: 1.2, lunge: 3.5 },
