@@ -2,7 +2,7 @@
 
 ## Snap Store (Linux) — recommended Linux store
 1. `sudo snap install snapcraft --classic` and `snapcraft login` (Ubuntu One account).
-2. `snapcraft register rishi-tamas-war` (reserve the name).
+2. `snapcraft register rishi-tamas-war` (package.json "name" = snap name) (reserve the name).
 3. In `web/`: `npm install && npm run dist:snap` → `release/*.snap`.
 4. `snapcraft upload --release=stable release/*.snap`, then fill the listing (screenshots, icon `build/icon-1024.png`, privacy policy = docs/PRIVACY.md hosted on kanakprabhakar.online).
 

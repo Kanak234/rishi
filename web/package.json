@@ -1,5 +1,5 @@
 {
-  "name": "rishi-tamas-war-web",
+  "name": "rishi-tamas-war",
   "version": "1.0.0",
   "description": "RISHI: The Tamas War — Jyoti Edition (2.5D point-cloud action game)",
   "scripts": {
@@ -60,7 +60,8 @@
         "joystick",
         "network",
         "home"
-      ]
+      ],
+      "title": "RISHI: The Tamas War"
     },
     "win": {
       "target": [
