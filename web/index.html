@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RISHI: The Tamas War — Jyoti Edition</title>
+  <meta name="description" content="RISHI — a Raji-style 2.5D action game where every world is one image turned into a 3D point cloud. Fight Tamasur's army across Rajrappa, Kashi, Hampi and Ellora." />
+  <meta name="author" content="Kanak Prabhakar" />
+  <meta name="theme-color" content="#0b0a24" />
+  <link rel="icon" href="./logo-mark.svg" type="image/svg+xml" />
+</head>
+<body>
+  <!-- 3D canvas goes here (game.js) -->
+  <div id="app"></div>
+
+  <!-- HUD: health, Jyoti energy, potions, orbs, objective, boss & aarti bars -->
+  <div id="hud" hidden>
+    <div class="bars">
+      <div class="bar hp" aria-label="Health"><div id="hpfill"></div></div>
+      <div class="bar en" aria-label="Jyoti energy"><div id="enfill"></div></div>
+      <div class="row small"><span id="potions" title="Amrit (H)"></span><span class="orbs">◉ <b id="orbcount">0</b></span></div>
+    </div>
+    <div id="objective" role="status" aria-live="polite"></div>
+    <div id="bossbar" hidden><div id="bossname"></div><div class="bar boss"><div id="bossfill"></div></div></div>
+    <div id="aartibar" hidden><div>Aarti ki Jyoti</div><div class="bar aarti"><div id="aartifill"></div></div></div>
+    <div id="prompt" hidden></div>
+    <div id="fps" hidden></div>
+  </div>
+
+  <div id="dmg"></div>
+  <div id="toast"></div>
+  <div id="banner"></div>
+  <div id="overlay" hidden></div>
+  <div id="loading" hidden><div class="spinner"></div><p></p></div>
+
+  <!-- KP watermark (required on every project) -->
+  <img id="watermark" src="./logo-mark.svg" alt="Kanak Prabhakar" />
+
+  <div id="nogl" class="fatal" hidden><h1>WebGL nahi mila</h1><p>Ye game chalane ke liye WebGL wala browser chahiye (Chrome, Edge, Firefox). Graphics driver update karke dekhein.</p></div>
+  <div id="mobile" class="fatal soft" hidden onclick="this.hidden=true"><p>RISHI laptop/desktop (keyboard ya gamepad) ke liye bana hai. Phone par controls nahi chalenge. (tap to close)</p></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

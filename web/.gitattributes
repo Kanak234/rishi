@@ -1,0 +1,4 @@
+# web game assets are small: store them as normal git blobs (no LFS)
+*.png -filter -diff -merge binary
+*.jpg -filter -diff -merge binary
+*.svg -filter -diff -merge text

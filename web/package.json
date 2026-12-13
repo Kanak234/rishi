@@ -1,0 +1,88 @@
+{
+  "name": "rishi-tamas-war-web",
+  "version": "1.0.0",
+  "description": "RISHI: The Tamas War — Jyoti Edition (2.5D point-cloud action game)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "app": "vite build && electron .",
+    "dist:snap": "vite build && electron-builder --linux snap",
+    "dist:appimage": "vite build && electron-builder --linux AppImage",
+    "dist:win": "vite build && electron-builder --win appx"
+  },
+  "author": "Kanak Prabhakar <kanakprabhakar72@gmail.com>",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "vite": "^5.4.21"
+  },
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://kanakprabhakar.online",
+  "build": {
+    "appId": "online.kanakprabhakar.rishi",
+    "productName": "RISHI The Tamas War",
+    "copyright": "© 2026 Kanak Prabhakar",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "linux": {
+      "category": "Game",
+      "target": [
+        "snap",
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "synopsis": "Raji-style Indian mythology action game built from point clouds",
+      "description": "RISHI: The Tamas War — an Indian mythology action game. Every world is a single image turned into a living 3D point cloud. 8 missions across Rajrappa, Kashi, Hampi and Ellora, 3 bosses, endless mode, and an AI mode that turns your own photo into a battle arena."
+    },
+    "snap": {
+      "grade": "stable",
+      "confinement": "strict",
+      "summary": "Indian mythology action game made of light-points",
+      "plugs": [
+        "default",
+        "opengl",
+        "audio-playback",
+        "joystick",
+        "network",
+        "home"
+      ]
+    },
+    "win": {
+      "target": [
+        "appx"
+      ],
+      "icon": "build/icon.png"
+    },
+    "appx": {
+      "identityName": "FILL_FROM_PARTNER_CENTER",
+      "publisher": "CN=FILL_FROM_PARTNER_CENTER",
+      "publisherDisplayName": "Kanak Prabhakar",
+      "displayName": "RISHI: The Tamas War",
+      "applicationId": "RishiTamasWar",
+      "backgroundColor": "#0b0a24",
+      "languages": [
+        "en-IN",
+        "hi-IN"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kanak234/rishi"
+  }
+}
