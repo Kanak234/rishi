@@ -92,7 +92,9 @@ void main(){
   float r = dot(c, c);
   if(r > 0.25) discard;
   if(vAlpha < 0.999 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5453) > vAlpha) discard;
-  gl_FragColor = vec4(vColor, 1.0);
+  // colours are stored as sRGB (like the painting); the render pipeline works in linear light
+  // and converts back to sRGB at the end, so decode here → the painting shows 1:1 on screen
+  gl_FragColor = vec4(pow(vColor, vec3(2.2)), 1.0);
 }`;
 
 // buildCloud(): wraps painter output into a THREE.Points object.
@@ -111,6 +113,7 @@ export function buildCloud({ positions, colors }, pixelSize) {
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
+    toneMapped: false, // colours are baked from the painting — don't re-tone-map them
   });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;

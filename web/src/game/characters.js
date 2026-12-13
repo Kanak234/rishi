@@ -16,7 +16,7 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 function limb(r, len, m) {
   const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 3, 8), m);
   mesh.position.y = -(len / 2 + r * 0.6);
-  mesh.castShadow = false;
+  mesh.castShadow = true;
   return mesh;
 }
 
@@ -41,6 +41,7 @@ export function makeCharacter(type) {
   const extra = L.ghost ? { transparent: true, opacity: 0.88, emissive: 0x200830, emissiveIntensity: 0.6 } : {};
   const mSkin = mat(L.skin, extra), mCloth = mat(L.cloth, extra), mTop = mat(L.top, extra);
   const mEye = new THREE.MeshBasicMaterial({ color: L.eyes ?? 0x000000 });
+  const ch_extra = {};
 
   const hips = new THREE.Group(); hips.position.y = 0.95; body.add(hips);
   // torso + dhoti/skirt
@@ -55,12 +56,21 @@ export function makeCharacter(type) {
   if (L.hair) { const bun = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), mat(L.hair)); bun.position.set(0, 0.17, -0.04); head.add(bun);
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(L.hair)); hair.position.y = 0.01; head.add(hair);
     const tilak = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.01), new THREE.MeshBasicMaterial({ color: 0xd01010 })); tilak.position.set(0, 0.06, 0.158); head.add(tilak); }
-  if (L.eyes !== undefined && !L.blindfold) for (const ex of [-0.06, 0.06]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 4), mEye); e.position.set(ex, 0.03, 0.14); head.add(e); }
+  if (L.eyes !== undefined && !L.blindfold) for (const ex of [-0.06, 0.06]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 4), mEye); mEye.color.multiplyScalar(L.eyes ? 2.5 : 1); e.position.set(ex, 0.03, 0.14); head.add(e); }
   if (L.blindfold) { const bf = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 4, 12), mat(0xdddddd)); bf.position.y = 0.03; bf.rotation.x = Math.PI / 2; head.add(bf); }
   if (L.horns) for (const hx of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.25, 6), mat(0xe8dcc0)); h.position.set(hx * 0.11, 0.17, 0); h.rotation.z = -hx * 0.5; head.add(h); }
   if (L.crown) for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 4), new THREE.MeshBasicMaterial({ color: 0xff30c0 })); c.position.set((i - 2) * 0.06, 0.2, 0.06); head.add(c); }
   if (L.cloak) { const cl = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.5, 10, 1, true), mat(0x0a0010, { side: THREE.DoubleSide })); cl.position.set(0, -0.55, -0.08); chest.add(cl); }
   if (L.cracks) { const cr = new THREE.Mesh(new THREE.CapsuleGeometry(0.205, 0.3, 2, 6), new THREE.MeshBasicMaterial({ color: L.cracks, wireframe: true })); cr.position.y = 0.32; cr.scale.set(1.16, 1, 0.82); hips.add(cr); }
+  // costume details for realism: gold armlets, waist sash, sacred thread, chest guard
+  if (type === 'rishi') {
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4a23a, metalness: 0.9, roughness: 0.28 });
+    const sash = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.035, 6, 16), mat(0xb01818)); sash.rotation.x = Math.PI / 2; sash.position.y = 0.08; hips.add(sash);
+    const thread = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.008, 4, 20), mat(0xf0e8d0)); thread.rotation.set(Math.PI / 2, 0.6, 0); thread.position.y = 0.36; hips.add(thread);
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.16, 10, 1, true), gold); guard.position.y = 0.5; guard.scale.set(1.12, 1, 0.82); hips.add(guard);
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.75), mat(0xe8742a, { side: THREE.DoubleSide })); cape.position.set(0, 0.02, -0.17); cape.rotation.x = 0.12; chest.add(cape);
+    ch_extra.gold = gold;
+  }
   // arms: shoulder → upper arm → elbow → forearm → hand
   const arm = (side) => {
     const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.12, 0); chest.add(sh);
@@ -69,6 +79,7 @@ export function makeCharacter(type) {
     el.add(limb(0.055, 0.22, mSkin));
     const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
     hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), mSkin));
+    if (ch_extra.gold) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 5, 12), ch_extra.gold); band.rotation.x = Math.PI / 2; band.position.y = -0.12; sh.add(band); }
     return { sh, el, hand };
   };
   const aL = arm(-1), aR = arm(1);
@@ -113,6 +124,7 @@ export function makeCharacter(type) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.45 * s, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; root.add(shadow);
 
+  body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   // collect every material so we can flash characters white/red when hit
   const mats = [];
   body.traverse((o) => { if (o.material && o.material.emissive && !mats.includes(o.material)) { o.material.userData.baseE = o.material.emissive.getHex(); mats.push(o.material); } });

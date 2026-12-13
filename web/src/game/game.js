@@ -8,6 +8,10 @@
 //       → Director runs mission steps → win/lose → shop → next mission
 // =============================================================================
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { paintScene } from '../scene/painter.js';
 import { buildCloud, Disturbances } from '../scene/pointcloud.js';
 import { PRESETS, PHOTO_GROUND } from '../scene/presets.js';
@@ -45,6 +49,23 @@ export class Game {
     this.moon = new THREE.DirectionalLight(0xffe0c0, 1.6); this.moon.position.set(-6, 12, 4); this.scene.add(this.moon);
     this.rim = new THREE.DirectionalLight(0xff8040, 0.9); this.rim.position.set(4, 3, -8); this.scene.add(this.rim);
     this.lampLights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xff9030, 0, 7, 1.6); this.scene.add(l); return l; });
+    // ---------- realism: real-time shadows on an invisible "shadow catcher" floor ----------
+    // WHY: the point-cloud ground can't receive shadows, so a transparent plane that ONLY
+    // draws shadows sits on y=0; characters cast soft moon shadows onto the painted ground.
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.moon.castShadow = true; this.moon.shadow.mapSize.set(2048, 2048);
+    Object.assign(this.moon.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 50 });
+    this.moon.shadow.bias = -0.0005; this.moon.shadow.radius = 4;
+    this.moon.target.position.set(0, 0, 0); this.scene.add(this.moon.target);
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShadowMaterial({ opacity: 0.55 }));
+    catcher.rotation.x = -Math.PI / 2; catcher.position.y = 0.012; catcher.receiveShadow = true; this.scene.add(catcher);
+    // ---------- cinematic look: filmic tone mapping + bloom so flames, eyes and Jyoti glow ----------
+    this.renderer.toneMapping = THREE.NoToneMapping; // keep the painted art's colours exact
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.45, 0.82);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
 
     // ---------- systems ----------
     this.save = new Save();
@@ -135,7 +156,7 @@ export class Game {
     this.cloudH = H;
     this.scene.add(this.cloud);
     this.preset = preset;
-    this.scene.background = new THREE.Color().setRGB(...preset.sky.top);
+    this.scene.background = new THREE.Color().setRGB(...preset.sky.top, THREE.SRGBColorSpace);
     this.fx.setAmbient(preset.ambient);
     this.audio.setMood(preset === PRESETS.tamaslok);
     this.pointCount = data.count;
@@ -146,7 +167,7 @@ export class Game {
   pixelSize(H) { return (this.renderer.domElement.height / H) * 1.75; }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight);
     if (this.cloud) this.cloud.material.uniforms.uPix.value = this.pixelSize(this.cloudH);
   }
 
@@ -579,7 +600,7 @@ export class Game {
       this.shakeAmt = Math.max(0, this.shakeAmt - dt * 2.2);
     }
     this.camera.lookAt(CAM_LOOK.x + px * 0.3, CAM_LOOK.y, CAM_LOOK.z);
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
     this.input.endFrame();
   }
 
