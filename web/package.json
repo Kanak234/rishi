@@ -55,11 +55,7 @@
       "summary": "Indian mythology action game made of light-points",
       "plugs": [
         "default",
-        "opengl",
-        "audio-playback",
-        "joystick",
-        "network",
-        "home"
+        "joystick"
       ],
       "title": "RISHI: The Tamas War"
     },
