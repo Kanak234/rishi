@@ -40,7 +40,7 @@ export class UI {
     const started = save.unlocked > 1;
     this.show(`
       <div class="menu">
-        <div class="title"><span class="t1">RISHI</span><span class="t2">The Tamas War</span><span class="t3">Jyoti Edition · ek photo, ek duniya</span></div>
+        <div class="title"><span class="t1">RISHI</span><span class="t2">The Tamas War</span><span class="t3">Final Edition · 24 missions, 4 adhyay</span></div>
         <div class="col">
           <button data-a="continue">${started ? 'Kahani Jaari Rakho' : 'Kahani Shuru Karo'}</button>
           <button data-a="missions">Mission Chuno</button>
@@ -135,10 +135,11 @@ export class UI {
   credits() {
     this.show(`<div class="panel credits"><h2>Credits</h2>
       <p><b>Game, story & design:</b> Kanak Prabhakar</p>
-      <p>Har scene, character, sound aur music code se banaya gaya hai — koi copyrighted asset nahi.</p>
-      <p><b>Three.js</b> (MIT) · <b>Simplex noise GLSL</b> — Ashima Arts / Stefan Gustavson (MIT)</p>
+      <p>Scenes aur kahani ki paintings: Canva AI se banayi gayi (Kanak ke prompts). Sound aur music code se bana hai.</p>
+      <p><b>3D characters:</b> Canva image → TRELLIS (Microsoft, MIT) se 3D model → game mein auto-rig.</p>
+      <p><b>Three.js</b> (MIT, incl. GLTFLoader) · <b>Simplex noise GLSL</b> — Ashima Arts / Stefan Gustavson (MIT)</p>
       <p><b>Apni Photo mode:</b> Depth Anything V2 Small (Apache-2.0) via Transformers.js (Apache-2.0)</p>
-      <p>Inspired by Bharat ke tirtha: Rajrappa, Kashi, Hampi, Ellora — aur Jharkhand ki Sohrai kala.</p>
+      <p>Inspired by Bharat ke tirtha: Rajrappa, Kashi, Hampi, Ellora, Hundru, Netarhat, Deoghar, Konark, Madurai, Himalaya — aur Jharkhand ki Sohrai kala.</p>
       <p>© 2026 Kanak Prabhakar · kanakprabhakar.online</p>
       <button data-a="back" class="ghost">Wapas</button></div>`);
   }

@@ -37,3 +37,19 @@ No WebGL → message screen · phone → "laptop/desktop only" notice · tab hid
 - [x] Electron app loads the game via app:// (tested on Linux, Xvfb)
 - [ ] 45+ FPS at Medium on Kanak's laptop GPU (to verify on real hardware)
 - [ ] Snap + MS Store packages build and pass store review
+
+## v2.0 — Final Edition (14 Dec 2026)
+Goal from Kanak: a longer, Raji-like game with real 3D characters made from images.
+
+| Area | v1.1 | v2.0 |
+|---|---|---|
+| Story | 8 missions, 1 act | 24 missions, 4 Adhyay (Navami ki Raat → Jharkhand ki Jyoti → Bharat Yatra → Antim Jyoti) |
+| Locations | 8 painted scenes | 24 painted scenes (16 new Canva paintings: Hundru, Betla, Netarhat, Parasnath, Maluti, Deoghar, Konark, Chilika, Sundarban, Rann, Jaisalmer, Madurai, Himalaya, Ladakh, Tamas-garbh, Suryoday) |
+| Enemies | 3 types | 6 types (+ Jal-bhoot, Agni-pishach, Him-rakshas) |
+| Bosses | 3 | 9 (+ Vanrakshas, Grahanasur, Jalakshas, Marukaal, Himdaitya, Mahatamas) |
+| Characters | capsule puppets | Hero + asura bodies are 3D models generated from images (TRELLIS) and auto-rigged onto the puppet skeleton |
+| Length (estimate, Normal, first play) | ~1 hour | ~3 hours story + endless Tirtha Yatra |
+
+Story twist: Tamasur's crown breaks into 6 Tamas-ansh; each becomes a new boss; Rishi collects them, enters Tamas-garbh, defeats Mahatamas (Tamasur's true form), and defends the sunrise aarti at Damodar where the story began.
+
+Not done (honest): 4–5 hours of story, hand-made rig/animation, per-boss unique models (bosses share one asura model with a colour tint), real AI depth for scenes (heuristic depth maps).

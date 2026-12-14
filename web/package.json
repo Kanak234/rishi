@@ -1,7 +1,7 @@
 {
   "name": "rishi-tamas-war",
-  "version": "1.1.1",
-  "description": "RISHI: The Tamas War — Jyoti Edition (2.5D point-cloud action game)",
+  "version": "2.0.0",
+  "description": "RISHI: The Tamas War — Final Edition (2.5D point-cloud action game)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -47,7 +47,7 @@
       ],
       "icon": "build/icon.png",
       "synopsis": "Raji-style Indian mythology action game built from point clouds",
-      "description": "RISHI: The Tamas War — an Indian mythology action game. Every world is a single image turned into a living 3D point cloud. 8 missions across Rajrappa, Kashi, Hampi and Ellora, 3 bosses, endless mode, and an AI mode that turns your own photo into a battle arena."
+      "description": "RISHI: The Tamas War — an Indian mythology action game. Every world is a single image turned into a living 3D point cloud. 24 missions in 4 acts across 24 Indian locations, 9 bosses, endless mode, and an AI mode that turns your own photo into a battle arena."
     },
     "snap": {
       "grade": "stable",

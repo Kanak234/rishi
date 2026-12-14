@@ -47,3 +47,15 @@ v1.1.0 = 5–6 FPS → v1.1.1 = 9–14 FPS at the same scene; on a real GPU the 
 
 Point size = canvasH/H × 1.9 / √scale — measured with test/holes.py so the ground has no black gaps at any scale.
 Turn on Settings → FPS counter to see FPS and current render scale %.
+
+## Image → 3D characters (v2.0) — src/game/glbHero.js
+1. Character image generated in Canva (A-pose, plain background).
+2. TRELLIS (trellis-community/TRELLIS Space, MIT) → textured GLB (~20k vertices).
+3. `loadHeroModel()` normalises it to the puppet height (1.9 m, feet at y=0).
+4. `dressWithModel()` puts the puppet in a bind pose (arms opened by ARM_A = 0.38 rad = the model's A-pose),
+   adds one THREE.Bone under each joint group (hips, chest, head, shoulders, elbows, hips, knees),
+   and computes skin weights per vertex = inverse 4th power of the distance to each limb segment (top 4).
+   Weights are computed once per model and the skinned geometry is shared by every character → spawning is cheap.
+5. `animate()` keeps driving the same joint groups; for GLB characters it adds ±ARM_A to the shoulders so the mesh
+   only moves by the animation delta. The capsule meshes are hidden; weapon + blob shadow stay.
+If a GLB fails to load, the capsule character stays (game still works).

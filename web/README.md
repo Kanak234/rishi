@@ -2,7 +2,7 @@
 
 <img src="build/icon.png" width="96" alt="RISHI icon" />
 
-# RISHI: The Tamas War — Jyoti Edition
+# RISHI: The Tamas War — Final Edition
 
 **A Raji-style 2.5D Indian mythology action game where every world is one painting turned into a living 3D point cloud.**
 

@@ -9,7 +9,8 @@
 //       and calls update() on each; damage flows to player.takeHit().
 // =============================================================================
 import * as THREE from 'three';
-import { makeCharacter, animate } from './characters.js';
+import { loadHeroModel, dressWithModel } from './glbHero.js';
+import { makeCharacter, animate, LOOKS } from './characters.js';
 import { ARENA } from './player.js';
 
 // stats per type: hp, move speed, body radius, melee damage/range, wind-up time…
@@ -23,6 +24,9 @@ export const TYPES = {
   himrakshas: { name: 'Him-rakshas',    hp: 170, speed: 1.9, radius: 0.95, dmg: 22, range: 2.3, windup: 0.95, recover: 1.1, orbs: 8, armor: 0.45, poise: true, aoe: 2.8 }, // ice golem: needs heavy hits
 };
 
+// enemy types that get the sculpted asura body (see constructor)
+const ASURA_BODIES = new Set(['rakshas', 'himrakshas', 'andhvir', 'shilaasur', 'tamasur', 'vanrakshas', 'grahanasur', 'jalakshas', 'marukaal', 'himdaitya', 'mahatamas']);
+
 const tmp = new THREE.Vector3();
 
 // ------------------------------------------------------------------ Enemy ----
@@ -34,6 +38,12 @@ export class Enemy {
     this.maxHp = this.hp = Math.round(this.cfg.hp * hpMul);
     this.ch = makeCharacter(type);
     this.pos = this.ch.root.position.copy(pos);
+    // v2: big two-legged demons (rakshas + every boss) wear the image→3D sculpted asura model,
+    // tinted with their own colour. Ghosts and flying pishach keep their stylised bodies.
+    if (ASURA_BODIES.has(type)) {
+      const L = LOOKS[type];
+      loadHeroModel('./models/asur.glb').then((m) => { if (!this.dead) dressWithModel(this.ch, m, { tint: L.cracks ?? L.eyes ?? L.skin }); }).catch(() => {});
+    }
     this.vel = new THREE.Vector3();
     this.facing = 0;
     this.state = 'spawn'; this.stateT = 0; this.stateDur = 0.9;

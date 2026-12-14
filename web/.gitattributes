@@ -2,3 +2,4 @@
 *.png -filter -diff -merge binary
 *.jpg -filter -diff -merge binary
 *.svg -filter -diff -merge text
+*.glb -filter -diff -merge binary
