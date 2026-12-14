@@ -37,8 +37,12 @@ const CAM_FOV = 36, CAM_POS = new THREE.Vector3(0, 7, 19), CAM_LOOK = new THREE.
 export class Game {
   constructor(container) {
     // ---------- renderer / scene / camera ----------
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
+    // PERF (v1.1.1): render scale — 1.0 = one canvas pixel per screen pixel. Earlier we used up to 1.5×
+    // (2.25× more pixels to fill) which killed laptops. The point-cloud is "pixel art" anyway, so we
+    // render at ≤1× and let the AutoScaler (see frame()) drop it further if FPS falls below target.
+    this.renderScale = Math.min(devicePixelRatio, 1);
+    this.renderer.setPixelRatio(this.renderScale);
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
@@ -53,8 +57,8 @@ export class Game {
     // ---------- realism: real-time shadows on an invisible "shadow catcher" floor ----------
     // WHY: the point-cloud ground can't receive shadows, so a transparent plane that ONLY
     // draws shadows sits on y=0; characters cast soft moon shadows onto the painted ground.
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.moon.castShadow = true; this.moon.shadow.mapSize.set(2048, 2048);
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; // PERF: PCFSoft = 4× more shadow samples per pixel
+    this.moon.castShadow = true; this.moon.shadow.mapSize.set(1024, 1024); // PERF: 1024 is plenty for 15 m arena
     Object.assign(this.moon.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 50 });
     this.moon.shadow.bias = -0.0005; this.moon.shadow.radius = 4;
     this.moon.target.position.set(0, 0, 0); this.scene.add(this.moon.target);
@@ -64,7 +68,11 @@ export class Game {
     this.renderer.toneMapping = THREE.NoToneMapping; // keep the painted art's colours exact
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.45, 0.82);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.82);
+    // PERF: bloom is a blur — nobody can tell if it is computed at half size, but the GPU saves ~75%.
+    // composer.setSize() calls bloom.setSize(fullW, fullH), so we wrap it to always halve.
+    const bloomSetSize = this.bloom.setSize.bind(this.bloom);
+    this.bloom.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -80,6 +88,12 @@ export class Game {
     this.enemies = []; this.projectiles = []; this.waves = []; this.deepaks = []; this.persist = [];
     this.attackTokens = 3; this.hitStop = 0; this.shakeAmt = 0; this.timeScale = 1;
     this.fpsAvg = 60; this.cloud = null; this.player = null;
+    // ---------- PERF: AutoScaler state ----------
+    // WHY: one fixed setting can't fit every PC (RTX desktop vs AMD iGPU laptop vs software GL).
+    // WHAT: frame() counts real frames per second; if the game stays below 50 FPS it steps the
+    //       render scale down, then turns off bloom, then shadows. If it has headroom it steps back up.
+    this.perf = { frames: 0, acc: 0, lowFor: 0, highFor: 0, level: 0 };
+    this.gpuName = this.detectGPU();
     this.applySettings();
     addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'play') this.pause(); });
@@ -128,6 +142,66 @@ export class Game {
     const s = this.save.data.settings;
     this.audio.vol = { master: s.master, music: s.music, sfx: s.sfx }; this.audio.applyVolume();
     this.diff = DIFF[s.difficulty] || DIFF.normal;
+    this.applyGraphics();
+  }
+
+  // detectGPU(): read which GPU the browser/Electron is actually using.
+  // WHY: on Linux, Electron/snap sometimes falls back to SOFTWARE rendering (SwiftShader / llvmpipe)
+  //      = the CPU draws every pixel → 5–15 FPS. If we see that, start in the lightest mode at once.
+  detectGPU() {
+    try {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      console.info('[perf] GPU:', name);
+      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) {
+        this.softwareGL = true;
+        this.renderScale = 0.6; this.perf.level = 3;  // straight to: low res, no bloom, no shadows
+        if (this.save.data.settings.quality !== 'low') { this.save.data.settings.quality = 'low'; this.save.write(); }
+        setTimeout(() => this.ui.toast('GPU nahi mila (software rendering) — halki graphics chalu ki', 5000), 1500);
+      }
+      return name;
+    } catch { return 'unknown'; }
+  }
+
+  // applyGraphics(): turn the current perf level + quality setting into renderer switches.
+  //   level 0: full   · level 1: lower res   · level 2: + no bloom   · level 3: + no shadows
+  //   quality "low" always means no bloom + no shadows (old/weak PCs)
+  applyGraphics() {
+    const low = this.save.data.settings.quality === 'low';
+    const lvl = this.perf.level;
+    this.bloom.enabled = !low && lvl < 2;
+    const shadows = !low && lvl < 3;
+    if (this.renderer.shadowMap.enabled !== shadows) {
+      this.renderer.shadowMap.enabled = shadows; this.moon.castShadow = shadows;
+      // materials compiled with/without shadow code must recompile after the switch
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
+    }
+    this.renderer.setPixelRatio(this.renderScale);
+    this.resize();
+  }
+
+  // autoScale(): called every frame with real dt. Measures FPS over 1-second windows.
+  autoScale(rawDt) {
+    const P = this.perf; P.frames++; P.acc += rawDt;
+    if (P.acc < 1) return;
+    const fps = P.frames / P.acc; P.frames = 0; P.acc = 0; this.fpsReal = fps;
+    if (this.mode !== 'play') { P.lowFor = P.highFor = 0; return; }   // only judge during real gameplay
+    if (fps < 50) { P.lowFor++; P.highFor = 0; } else if (fps > 58) { P.highFor++; P.lowFor = 0; } else { P.lowFor = P.highFor = 0; }
+    if (P.lowFor >= 2) {                       // 2 seconds below 50 FPS → go lighter
+      P.lowFor = 0;
+      if (this.renderScale > 0.62) { this.renderScale = Math.max(0.6, +(this.renderScale - 0.1).toFixed(2)); P.level = Math.max(P.level, 1); }
+      else if (P.level < 3) P.level++;
+      this.applyGraphics();
+      console.info(`[perf] ${fps.toFixed(0)} FPS → scale ${this.renderScale}, level ${P.level}`);
+    } else if (P.highFor >= 8) {               // 8 seconds of headroom → try a bit sharper again
+      P.highFor = 0;
+      const maxScale = this.softwareGL ? 0.6 : Math.min(devicePixelRatio, 1);
+      if (P.level >= 2 && !this.softwareGL) P.level--;
+      else if (this.renderScale < maxScale) this.renderScale = Math.min(maxScale, +(this.renderScale + 0.1).toFixed(2));
+      else return;
+      this.applyGraphics();
+    }
   }
 
   // ======================================================================
@@ -165,7 +239,10 @@ export class Game {
     // scene "forms" out of smoke
     this.dissolveT = 1; this.ui.loading(false);
   }
-  pixelSize(H) { return (this.renderer.domElement.height / H) * 1.75; }
+  // one painted pixel covers (canvasH·1.1/H) screen px; ×1.9 overlap: ground points near the camera are spread wider than 1 px, so squares need this much to leave no black gaps
+  // Measured (holes.py): at render scale < 1 the points need a bit more overlap, so the factor grows as 1/√scale
+  // (scale 1 → 1.9, 0.7 → 2.27, 0.6 → 2.45) — this keeps the ground gap-free at every AutoScaler step.
+  pixelSize(H) { return (this.renderer.domElement.height / H) * 1.9 / Math.sqrt(Math.min(1, this.renderScale || 1)); }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, innerHeight); this.composer.setSize(innerWidth, innerHeight);
@@ -550,7 +627,9 @@ export class Game {
   // MAIN LOOP
   // ======================================================================
   frame() {
-    let dt = Math.min(0.05, this.clock.getDelta());
+    const rawDt = this.clock.getDelta();
+    this.autoScale(rawDt);                         // PERF: adapt resolution/effects to this PC
+    let dt = Math.min(0.05, rawDt);
     this.time = (this.time || 0) + dt;
     this.fpsAvg += (1 / Math.max(dt, 0.001) - this.fpsAvg) * 0.05;
     if (this.input.pressed('pause')) { if (this.mode === 'play') this.pause(); else if (this.mode === 'paused') this.resume(); }
@@ -585,7 +664,7 @@ export class Game {
       const B = this.boss && !this.boss.dead ? { hp: this.boss.hp, maxHp: this.boss.maxHp, name: BOSSES[this.boss.kind].name.split(' — ')[0], phase: this.boss.phase } : null;
       this.ui.hud(this.player, {
         orbs: this.save.data.orbs + this.runStats.orbs, objective: (this.yatra ? `Score ${this.score} · ` : '') + this.objectiveText(),
-        boss: B, aarti: this.aarti, showFps: this.save.data.settings.fps, fps: Math.round(this.fpsAvg), points: (this.pointCount / 1000).toFixed(0) + 'k pts',
+        boss: B, aarti: this.aarti, showFps: this.save.data.settings.fps, fps: Math.round(this.fpsReal || this.fpsAvg), points: `${(this.pointCount / 1000).toFixed(0)}k pts · ${Math.round(this.renderScale * 100)}%`,
         prompt: this.deepakPrompt(),
       });
     }

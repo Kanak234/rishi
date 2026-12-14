@@ -29,3 +29,21 @@ No backend, no accounts, no analytics. Electron: contextIsolation, sandbox, no n
 
 ## Testing
 `web/../test` scripts (Playwright, headless Chrome + SwiftShader): menu render, scene screenshots, combat smoke test, full 8-mission director run, Electron launch via CDP.
+
+## Performance (v1.1.1)
+Problem: players reported < 30 FPS. Measured in headless Chrome (software GL, worst case):
+v1.1.0 = 5–6 FPS → v1.1.1 = 9–14 FPS at the same scene; on a real GPU the same cuts give far more headroom.
+
+| Change | Why it helps |
+|---|---|
+| Render scale ≤ 1× (was up to 1.5×) | 1.5× DPR = 2.25× more pixels to fill |
+| Square opaque points (no `discard`) | `discard` disables early-Z, so every hidden point got shaded |
+| Bloom at half resolution | blur looks identical, ~75% less GPU work |
+| PCF shadows, 1024 map (was PCFSoft 2048) | 4× fewer texels, ~4× fewer samples |
+| FX pool 12k + partial buffer upload | was re-uploading 24k particles every frame |
+| AutoScaler (`autoScale()` in game.js) | < 50 FPS for 2 s → lower res → no bloom → no shadows; steps back up with headroom |
+| Software-GL detection (`detectGPU()`) | SwiftShader/llvmpipe → start in lightest mode at once |
+| Electron `ignore-gpu-blocklist` | stops Chromium from silently using CPU rendering on Linux laptops |
+
+Point size = canvasH/H × 1.9 / √scale — measured with test/holes.py so the ground has no black gaps at any scale.
+Turn on Settings → FPS counter to see FPS and current render scale %.

@@ -87,10 +87,10 @@ const FRAG = /* glsl */`
 varying vec3 vColor;
 varying float vAlpha;
 void main(){
-  // round, soft-edged points instead of squares
-  vec2 c = gl_PointCoord - 0.5;
-  float r = dot(c, c);
-  if(r > 0.25) discard;
+  // PERF (v1.1.1): solid square points. The old round points used discard on EVERY fragment,
+  // which switches off the GPU's early depth test → every hidden point got fully shaded.
+  // At ~1 screen-pixel scale squares and circles look identical. We still discard only while the
+  // scene is dissolving (stippled fade), which happens a few seconds per level.
   if(vAlpha < 0.999 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5453) > vAlpha) discard;
   // colours are stored as sRGB (like the painting); the render pipeline works in linear light
   // and converts back to sRGB at the end, so decode here → the painting shows 1:1 on screen

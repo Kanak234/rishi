@@ -9,7 +9,8 @@
 // =============================================================================
 import * as THREE from 'three';
 
-const MAX = 24000;
+// PERF: 12k is enough for 3 bosses dissolving at once; the whole buffer used to be re-uploaded every frame
+const MAX = 12000;
 
 export class FX {
   constructor(scene) {
@@ -106,8 +107,10 @@ export class FX {
 
   update(dt) {
     this.time += dt; this.ambientTick();
+    let lo = MAX, hi = -1;                 // PERF: track which slots changed → upload only that slice
     for (let i = 0; i < MAX; i++) {
-      if (this.life[i] <= 0) { if (this.col[i * 3] !== 0) { this.col[i * 3] = this.col[i * 3 + 1] = this.col[i * 3 + 2] = 0; this.pos[i * 3 + 1] = -999; } continue; }
+      if (this.life[i] <= 0) { if (this.col[i * 3] !== 0) { this.col[i * 3] = this.col[i * 3 + 1] = this.col[i * 3 + 2] = 0; this.pos[i * 3 + 1] = -999; if (i < lo) lo = i; if (i > hi) hi = i; } continue; }
+      if (i < lo) lo = i; if (i > hi) hi = i;
       this.life[i] -= dt;
       const j = i * 3, d = Math.max(0, 1 - this.drag[i] * dt);
       // curl-ish swirl so dissolving bodies look like smoke, not confetti
@@ -119,8 +122,9 @@ export class FX {
       const f = Math.min(1, this.life[i] / this.maxLife[i] * 1.5);
       this.col[j] = this.base[j] * f; this.col[j + 1] = this.base[j + 1] * f; this.col[j + 2] = this.base[j + 2] * f;
     }
-    this.points.geometry.attributes.position.needsUpdate = true;
-    this.points.geometry.attributes.color.needsUpdate = true;
+    if (hi >= lo) for (const a of [this.points.geometry.attributes.position, this.points.geometry.attributes.color]) {
+      a.clearUpdateRanges(); a.addUpdateRange(lo * 3, (hi - lo + 1) * 3); a.needsUpdate = true;
+    }
     this.rings = this.rings.filter((r) => {
       r.t += dt; const k = r.t / 0.45;
       r.m.scale.setScalar(0.3 + r.R * k); r.m.material.opacity = 0.9 * (1 - k);

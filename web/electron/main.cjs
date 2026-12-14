@@ -12,6 +12,13 @@ const { app, BrowserWindow, protocol, net, Menu } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
+// PERF (v1.1.1): Chromium keeps a "GPU blocklist" — on many Linux laptops (AMD iGPU, Nouveau,
+// snap confinement) it silently disables WebGL acceleration and the game renders on the CPU
+// (SwiftShader) at <20 FPS. These switches tell it to use the real GPU anyway.
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('force_high_performance_gpu'); // laptops with 2 GPUs: prefer the dedicated one (Windows/macOS)
+
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 function createWindow() {
