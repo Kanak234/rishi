@@ -577,7 +577,7 @@ export class Game {
   onBossPhase(b) {
     this.ui.banner(`Charan ${b.phase}`, b.phase === 3 ? 'Krodh!' : 'Boss aur tez ho gaya');
     this.shake(0.8); this.disturb.add(b.pos.clone().setY(2), 2.5, 10, 1.6); this.audio.sfx('roar');
-    if (b.kind === 'tamasur' && b.phase === 3) this.voidPulse(3);
+    if ((b.kind === 'tamasur' || b.kind === 'mahatamas') && b.phase === 3) this.voidPulse(3);
   }
   voidPulse(sec) { this.voidT = sec; }
   onPlayerDeath() {

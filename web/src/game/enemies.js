@@ -17,6 +17,10 @@ export const TYPES = {
   bhoot:   { name: 'Chhaya-bhoot',   hp: 34,  speed: 3.6, radius: 0.5, dmg: 9,  range: 1.4, windup: 0.5, recover: 0.6, orbs: 2, armor: 1 },
   rakshas: { name: 'Pashan-rakshas', hp: 120, speed: 2.1, radius: 0.9, dmg: 18, range: 2.2, windup: 0.85, recover: 1.0, orbs: 6, armor: 0.55, poise: true, aoe: 2.4 },
   pishach: { name: 'Vayu-pishach',   hp: 26,  speed: 3.4, radius: 0.5, dmg: 8,  range: 9,   windup: 0.6, recover: 1.6, orbs: 3, armor: 1, flying: true, ranged: true },
+  // ---- v2 (Final Edition): stronger cousins for Acts II–IV. Same AI, tougher numbers. ----
+  jalbhoot:   { name: 'Jal-bhoot',      hp: 46,  speed: 4.2, radius: 0.5, dmg: 11, range: 1.5, windup: 0.42, recover: 0.5, orbs: 3, armor: 1 },              // fast water ghost: punishes slow dodges
+  agnipishach:{ name: 'Agni-pishach',   hp: 36,  speed: 3.6, radius: 0.5, dmg: 12, range: 10,  windup: 0.55, recover: 1.4, orbs: 4, armor: 1, flying: true, ranged: true }, // hits harder from range
+  himrakshas: { name: 'Him-rakshas',    hp: 170, speed: 1.9, radius: 0.95, dmg: 22, range: 2.3, windup: 0.95, recover: 1.1, orbs: 8, armor: 0.45, poise: true, aoe: 2.8 }, // ice golem: needs heavy hits
 };
 
 const tmp = new THREE.Vector3();
@@ -184,7 +188,17 @@ export const BOSSES = {
   andhvir:   { name: 'Andhvir — Andhkaar ka Senapati', hp: 650, speed: 2.6, radius: 1.3, armor: 0.9 },
   shilaasur: { name: 'Shilaasur — Pashan Samrat',       hp: 950, speed: 1.9, radius: 1.5, armor: 0.7 },
   tamasur:   { name: 'Tamasur — Tamas ka Raja',          hp: 1300, speed: 2.8, radius: 1.3, armor: 0.85 },
+  // ---- v2 bosses: each is a shard of Tamasur's broken crown that took a body ----
+  vanrakshas:{ name: 'Vanrakshas — Van ka Bhatka Rakshak', hp: 1100, speed: 2.4, radius: 1.4, armor: 0.75 },
+  grahanasur:{ name: 'Grahanasur — Grahan ka Asur',       hp: 1250, speed: 2.9, radius: 1.3, armor: 0.85 },
+  jalakshas: { name: 'Jalakshas — Daldal ka Asur',        hp: 1350, speed: 3.0, radius: 1.3, armor: 0.8 },
+  marukaal:  { name: 'Marukaal — Ret ka Kaal',            hp: 1450, speed: 2.2, radius: 1.5, armor: 0.7 },
+  himdaitya: { name: 'Himdaitya — Barf ka Daitya',        hp: 1600, speed: 2.0, radius: 1.6, armor: 0.6 },
+  mahatamas: { name: 'Mahatamas — Tamasur ka Asli Roop',  hp: 2400, speed: 3.0, radius: 1.4, armor: 0.8 },
 };
+
+// ring/shockwave colour per boss (matches its eye/crack glow)
+const BOSS_FX = { shilaasur: 0x40d0ff, vanrakshas: 0x60ff60, grahanasur: 0xff7020, jalakshas: 0x30e0c0, marukaal: 0xffc040, himdaitya: 0x9ad8ff, mahatamas: 0xc040ff };
 
 export class Boss extends Enemy {
   constructor(kind, pos, game) {
@@ -212,6 +226,13 @@ export class Boss extends Enemy {
       andhvir: [['charge', 'slam', 'sweep'], ['charge', 'slam', 'summon', 'sweep'], ['charge2', 'slam', 'summon', 'charge']],
       shilaasur: [['rock', 'quake', 'sweep'], ['rock3', 'quake', 'summon', 'sweep'], ['rock3', 'quake2', 'summon', 'quake']],
       tamasur: [['blink', 'orbs', 'sweep'], ['blink', 'orbs2', 'summon', 'blink'], ['blink', 'orbs2', 'void', 'summon', 'orbs2']],
+      // v2: new mixes of the SAME attack patterns → new fights without new animation code
+      vanrakshas: [['charge', 'rock', 'sweep'], ['charge', 'rock3', 'summon', 'slam'], ['charge2', 'rock3', 'quake', 'summon']],
+      grahanasur: [['orbs', 'blink', 'slam'], ['orbs2', 'blink', 'summon', 'sweep'], ['orbs2', 'void', 'blink', 'charge2']],
+      jalakshas:  [['blink', 'charge', 'sweep'], ['blink', 'charge2', 'orbs', 'summon'], ['blink', 'charge2', 'orbs2', 'summon', 'sweep']],
+      marukaal:   [['quake', 'sweep', 'rock'], ['quake2', 'rock3', 'summon', 'sweep'], ['quake2', 'rock3', 'charge2', 'summon']],
+      himdaitya:  [['slam', 'rock', 'charge'], ['quake', 'rock3', 'summon', 'slam'], ['quake2', 'rock3', 'charge2', 'summon', 'slam']],
+      mahatamas:  [['blink', 'orbs2', 'charge', 'quake'], ['blink', 'orbs2', 'rock3', 'summon', 'sweep'], ['void', 'blink', 'orbs2', 'quake2', 'charge2', 'summon']],
     };
     return P[this.kind][this.phase - 1];
   }
@@ -282,9 +303,9 @@ export class Boss extends Enemy {
         game.shake(0.7); game.audio.sfx('slam');
         game.hitArea(this.pos, 3.2, 20, this);
         game.disturb.add(this.pos.clone(), 2, 6, 1.2);
-        game.fx.ring(this.pos.clone(), 3.2, this.kind === 'shilaasur' ? 0x40d0ff : 0xff5020);
+        game.fx.ring(this.pos.clone(), 3.2, (BOSS_FX[this.kind] || 0xff5020));
         // expanding shockwave ring — jump or dodge through it!
-        if (p !== 'slam' || this.phase >= 2) game.spawnShockwave(this.pos.clone(), p === 'quake2' ? 2 : 1, this.kind === 'shilaasur' ? 0x40d0ff : 0xff5020);
+        if (p !== 'slam' || this.phase >= 2) game.spawnShockwave(this.pos.clone(), p === 'quake2' ? 2 : 1, (BOSS_FX[this.kind] || 0xff5020));
         break;
       }
       case 'sweep':
@@ -323,8 +344,10 @@ export class Boss extends Enemy {
         break;
       }
       case 'summon': {
-        const pool = this.kind === 'andhvir' ? ['bhoot'] : this.kind === 'shilaasur' ? ['rakshas', 'bhoot'] : ['bhoot', 'pishach', 'rakshas'];
-        const n = this.kind === 'tamasur' ? 3 : 2;
+        const POOLS = { andhvir: ['bhoot'], shilaasur: ['rakshas', 'bhoot'], vanrakshas: ['bhoot', 'rakshas'], grahanasur: ['agnipishach', 'bhoot'],
+          jalakshas: ['jalbhoot', 'jalbhoot'], marukaal: ['rakshas', 'agnipishach'], himdaitya: ['himrakshas', 'jalbhoot'], mahatamas: ['jalbhoot', 'agnipishach', 'himrakshas'] };
+        const pool = POOLS[this.kind] || ['bhoot', 'pishach', 'rakshas'];
+        const n = this.kind === 'tamasur' || this.kind === 'mahatamas' ? 3 : 2;
         for (let i = 0; i < n; i++) game.spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
         game.toast(`${BOSSES[this.kind].name.split(' —')[0]} ne sena bulayi!`);
         break;

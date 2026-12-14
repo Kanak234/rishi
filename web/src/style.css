@@ -112,3 +112,8 @@ label.file input { display: none; }
 .menu button:hover, .menu button:focus-visible { border-left-color: #ffd060; background: linear-gradient(90deg, rgba(160,70,10,0.85), rgba(20,10,30,0.2)); }
 .t1 { font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif; }
 .bars { padding: 10px 12px; background: linear-gradient(90deg, rgba(20,8,4,0.7), transparent); border-left: 3px solid #d9a441; }
+
+/* v2: 24-mission list grouped by act, scrolls inside the panel */
+.panel.wide { max-width: min(1100px, 94vw); }
+.mscroll { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
+.acthead { margin: 14px 0 6px; font-size: 15px; letter-spacing: .08em; color: #e8b85a; border-bottom: 1px solid rgba(232,184,90,.35); padding-bottom: 4px; }

@@ -56,12 +56,18 @@ export class UI {
   }
 
   missions(save, list) {
-    const items = list.map((m, i) => {
+    // v2: 24 missions grouped into 4 Adhyay (acts) so the list stays readable
+    const ACTS = { 1: 'Adhyay 1 — Navami ki Raat', 2: 'Adhyay 2 — Jharkhand ki Jyoti', 3: 'Adhyay 3 — Bharat Yatra', 4: 'Adhyay 4 — Antim Jyoti' };
+    let html = '', cur = 0;
+    list.forEach((m, i) => {
+      const act = m.act || 1;
+      if (act !== cur) { if (cur) html += '</div>'; html += `<h3 class="acthead">${esc(ACTS[act])}</h3><div class="grid">`; cur = act; }
       const locked = i + 1 > save.unlocked;
       const star = save.stars[i] ? '★'.repeat(save.stars[i]) : '';
-      return `<button data-a="startMission" data-v="${i}" ${locked ? 'disabled' : ''}><b>${m.id}. ${esc(m.title)}</b><small>${esc(m.place)} ${locked ? '🔒' : star}</small></button>`;
-    }).join('');
-    this.show(`<div class="panel"><h2>Mission Chuno</h2><div class="grid">${items}</div><button data-a="back" class="ghost">Wapas</button></div>`);
+      html += `<button data-a="startMission" data-v="${i}" ${locked ? 'disabled' : ''}><b>${m.id}. ${esc(m.title)}</b><small>${esc(m.place)} ${locked ? '🔒' : star}</small></button>`;
+    });
+    html += '</div>';
+    this.show(`<div class="panel wide"><h2>Mission Chuno</h2><div class="mscroll">${html}</div><button data-a="back" class="ghost">Wapas</button></div>`);
   }
 
   // ---------------- STORY SLIDES (Sohrai-painting style frame) ----------------

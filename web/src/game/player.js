@@ -12,6 +12,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { makeCharacter, animate } from './characters.js';
+import { loadHeroModel, dressWithModel } from './glbHero.js';
 
 export const ARENA = { minX: -7.5, maxX: 7.5, minZ: -3.5, maxZ: 4 }; // fighting area in metres
 
@@ -25,6 +26,9 @@ export class Player {
   constructor(upgrades = {}) {
     this.ch = makeCharacter('rishi');
     this.pos = this.ch.root.position;
+    // v2: swap the capsule body for the image→3D sculpted model (public/models/rishi.glb).
+    // If it fails to load (old PC, missing file) the capsule hero simply stays — game still works.
+    loadHeroModel('./models/rishi.glb').then((m) => dressWithModel(this.ch, m)).catch((e) => console.warn('[hero] GLB not used:', e.message));
     this.vel = new THREE.Vector3();
     this.facing = 0;                     // y-rotation in radians
     this.state = 'idle'; this.stateT = 0; this.stateDur = 0;

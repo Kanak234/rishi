@@ -1,5 +1,5 @@
 // =============================================================================
-// presets.js — the 8 story locations, described as data (no code logic).
+// presets.js — the 24 story locations (8 hand-built + 16 v2 painted), described as data (no code logic).
 // WHY: Keeping scenes as plain data means adding a new location = adding one
 //      object here; painter.js already knows how to draw every "kind".
 // WHAT: sky, ground, fog, lamps (warm glows) and layered cut-outs per scene.
@@ -160,6 +160,48 @@ export const PRESETS = {
     ambient: 'ash',
   },
 };
+
+
+// =============================================================================
+// v2 (Final Edition) — 16 new painted locations. Every one has Canva art in
+// public/scenes/<art>.jpg + <art>-depth.png, so the procedural fields below are
+// only a FALLBACK (used if the image fails to load): a sky colour, a ground
+// colour, some lamps and one distant hill layer. Keeping them small on purpose.
+// =============================================================================
+function artPreset(name, art, { top, bottom, g1, g2, fog, moon = [0, 30], moonCol = 0xfff1c8, ambient = 'fireflies', lampCol = [1.0, 0.55, 0.18] }) {
+  return {
+    name, art,
+    sky: { top: hex(top), bottom: hex(bottom), stars: true, clouds: 0.3, cloudColor: hex(bottom), moon: { dir: moonDir(moon[0], moon[1]), size: 0.045, color: hex(moonCol) } },
+    ground: { c1: hex(g1), c2: hex(g2) },
+    fog: { color: hex(fog), density: 0.016, max: 0.7 },
+    lamps: [-10, -3, 4, 11].map((x) => ({ x, y: 0.9, z: -9.2, c: lampCol, i: 0.55, r: 2.4 })),
+    layers: [{ kind: 'hills', z: -60, base: 5, amp: 12, freq: 0.04, seed: art.length, c1: hex(bottom), c2: hex(top) }],
+    ambient,
+  };
+}
+
+export const PRESETS_V2 = {
+  // ---- Act II: Jharkhand ki Jyoti ----
+  hundru:     artPreset('Hundru Jharna', 'hundru', { top: 0x08142a, bottom: 0x1e3a50, g1: 0x3a3a40, g2: 0x1e1e24, fog: 0x1a2a3a }),
+  betla:      artPreset('Betla ka Qila', 'betla', { top: 0x06140e, bottom: 0x1a3a2a, g1: 0x4a3a2a, g2: 0x2a2018, fog: 0x14261e }),
+  netarhat:   artPreset('Netarhat', 'netarhat', { top: 0x2a0a20, bottom: 0xa0401a, g1: 0x6a4a2a, g2: 0x3a2a18, fog: 0x4a2030, moon: [20, 8], moonCol: 0xff8040, ambient: 'embers' }),
+  parasnath:  artPreset('Parasnath Parvat', 'parasnath', { top: 0x0a0c24, bottom: 0x3a4060, g1: 0x8a8a8a, g2: 0x4a4a50, fog: 0x30344a, ambient: 'dust' }),
+  maluti:     artPreset('Maluti ke Mandir', 'maluti', { top: 0x100818, bottom: 0x4a1a20, g1: 0x7a4a2a, g2: 0x3a2214, fog: 0x2a1418 }),
+  deoghar:    artPreset('Deoghar Dham', 'deoghar', { top: 0x0e0818, bottom: 0x4a2a20, g1: 0x7a6a5a, g2: 0x3a3028, fog: 0x2a1e1a, ambient: 'lamps' }),
+  // ---- Act III: Bharat Yatra ----
+  konark:     artPreset('Konark', 'konark', { top: 0x050508, bottom: 0x40141a, g1: 0x7a6248, g2: 0x3a2e22, fog: 0x2a1414, moonCol: 0xff6020, ambient: 'embers' }),
+  chilika:    artPreset('Chilika Jheel', 'chilika', { top: 0x081428, bottom: 0x2a4060, g1: 0x8a7a5a, g2: 0x4a4030, fog: 0x2a3a4a, ambient: 'lamps' }),
+  sundarbans: artPreset('Sundarban', 'sundarbans', { top: 0x04100c, bottom: 0x1a3a2a, g1: 0x3a3020, g2: 0x1e1810, fog: 0x1a3a2a, lampCol: [0.6, 1.0, 0.5] }),
+  rann:       artPreset('Rann of Kutch', 'rann', { top: 0x0a0e2a, bottom: 0x3a4a7a, g1: 0xd0d0d8, g2: 0x9090a0, fog: 0x4a5070, moon: [0, 25], ambient: 'dust' }),
+  jaisalmer:  artPreset('Jaisalmer Qila', 'jaisalmer', { top: 0x0a0c20, bottom: 0x6a4a2a, g1: 0xb08a50, g2: 0x6a4e2a, fog: 0x4a3420, ambient: 'dust' }),
+  madurai:    artPreset('Madurai', 'madurai', { top: 0x0c0818, bottom: 0x4a2a1a, g1: 0x7a6a5a, g2: 0x3a3028, fog: 0x2a1e1a, ambient: 'lamps' }),
+  kedarnath:  artPreset('Himalaya Dham', 'kedarnath', { top: 0x060c1e, bottom: 0x3a4a6a, g1: 0xd8e0ea, g2: 0x8a96a8, fog: 0x5a6a80, moonCol: 0xe0f0ff, ambient: 'ash', lampCol: [1.0, 0.7, 0.3] }),
+  // ---- Act IV: Antim Jyoti ----
+  ladakh:     artPreset('Ladakh ka Darra', 'ladakh', { top: 0x08040e, bottom: 0x3a1a4a, g1: 0x6a5a4a, g2: 0x3a3028, fog: 0x2a1a30, moonCol: 0xc060ff, ambient: 'ash' }),
+  tamasgarbh: artPreset('Tamas-garbh', 'tamasgarbh', { top: 0x030006, bottom: 0x2a0a3a, g1: 0x1a1020, g2: 0x0a060e, fog: 0x14081a, moonCol: 0xa040ff, ambient: 'ash', lampCol: [0.6, 0.2, 1.0] }),
+  suryoday:   artPreset('Damodar — Suryoday', 'suryoday', { top: 0x3a4a7a, bottom: 0xffb060, g1: 0x6a4a30, g2: 0x3a2a1a, fog: 0x8a6a5a, moon: [10, 6], moonCol: 0xffd080, ambient: 'fireflies' }),
+};
+Object.assign(PRESETS, PRESETS_V2); // one table: game.js and Tirtha Yatra see all 24 locations
 
 // plain ground used under a player's own photo in "Apni Photo" mode
 export const PHOTO_GROUND = {

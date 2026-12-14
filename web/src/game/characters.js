@@ -28,6 +28,17 @@ export const LOOKS = {
   pishach:   { scale: 0.9, skin: 0x7a8a7a, cloth: 0x2a3a2a, top: 0x5a6a5a, eyes: 0x60ffb0, wings: true, weapon: 'bow' },
   andhvir:   { scale: 2.2, skin: 0x5a1a1a, cloth: 0x2a0a0a, top: 0x5a1a1a, eyes: 0x000000, blindfold: true, horns: true, weapon: 'club' },
   shilaasur: { scale: 2.6, skin: 0x6a6a64, cloth: 0x3a5a3a, top: 0x6a6a64, eyes: 0x40e0ff, horns: true, cracks: 0x40d0ff, weapon: 'fists' },
+  // ---- v2 enemies ----
+  jalbhoot:    { scale: 1.0, skin: 0x0a2a30, cloth: 0x06161a, top: 0x0a2a30, eyes: 0x30ffe0, ghost: true, weapon: 'claws' },
+  agnipishach: { scale: 0.95, skin: 0x5a2a1a, cloth: 0x3a1408, top: 0x6a2a14, eyes: 0xffa020, wings: true, weapon: 'bow' },
+  himrakshas:  { scale: 1.55, skin: 0xa8c0d0, cloth: 0x5a6a7a, top: 0xa8c0d0, eyes: 0x60d0ff, horns: true, cracks: 0x80e0ff, weapon: 'fists' },
+  // ---- v2 bosses ----
+  vanrakshas:  { scale: 2.5, skin: 0x3a4a2a, cloth: 0x2a3418, top: 0x4a5a30, eyes: 0x60ff60, horns: true, cracks: 0x60ff60, weapon: 'club' },
+  grahanasur:  { scale: 2.3, skin: 0x1a1008, cloth: 0x0a0604, top: 0x2a1a0a, eyes: 0xff7020, horns: true, crown: true, cloak: true, weapon: 'orb' },
+  jalakshas:   { scale: 2.3, skin: 0x0e3a3a, cloth: 0x062020, top: 0x145050, eyes: 0x30e0c0, horns: true, cloak: true, weapon: 'claws' },
+  marukaal:    { scale: 2.7, skin: 0x8a6a3a, cloth: 0x5a3a1a, top: 0x9a7a4a, eyes: 0xffc040, horns: true, cracks: 0xffa020, weapon: 'club' },
+  himdaitya:   { scale: 2.9, skin: 0xc8dcea, cloth: 0x6a7a8a, top: 0xc8dcea, eyes: 0x9ad8ff, horns: true, cracks: 0x9ad8ff, weapon: 'fists' },
+  mahatamas:   { scale: 2.8, skin: 0x0a0014, cloth: 0x050008, top: 0x1a0628, eyes: 0xc040ff, horns: true, crown: true, cloak: true, cracks: 0xc040ff, weapon: 'orb' },
   tamasur:   { scale: 2.4, skin: 0x1a0a2a, cloth: 0x0a0010, top: 0x2a0a3a, eyes: 0xff30c0, horns: true, crown: true, cloak: true, weapon: 'orb' },
 };
 
@@ -135,7 +146,14 @@ export function makeCharacter(type) {
 // animate(): poses the puppet. `t` = time in seconds, `k` = progress 0..1 of
 // one-shot actions (attack/dodge/death), `amt` = blend (e.g. run speed 0..1).
 // =============================================================================
+// animate(): public entry. A GLB-dressed hero (glbHero.js) was bound with its arms in an A-pose,
+// so we open the shoulders by the same angle after posing → the mesh deforms only by the animation.
 export function animate(ch, state, t, k = 0, amt = 1) {
+  animatePuppet(ch, state, t, k, amt);
+  if (ch.glb) { ch.aL.sh.rotation.z -= 0.38; ch.aR.sh.rotation.z += 0.38; }
+}
+
+function animatePuppet(ch, state, t, k = 0, amt = 1) {
   const { hips, chest, head, aL, aR, lL, lR, body, wings } = ch;
   // reset to neutral each frame, then add the pose
   body.rotation.set(0, 0, 0); body.position.y = 0;

@@ -15,5 +15,6 @@ if (!webglOK()) {
   if (matchMedia('(pointer: coarse)').matches && innerWidth < 900) document.getElementById('mobile').hidden = false;
   const game = new Game(document.getElementById('app'));
   window.__game = game; // handy for debugging in the browser console
+  import('./game/characters.js').then((m) => (window.__animate = m.animate)); // debug: pose tests (test/hero.py)
   game.start();
 }
